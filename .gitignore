@@ -1,0 +1,18 @@
+# IDE / Editor
+.vscode/
+.idea/
+
+# Reasonix project config
+.reasonix/
+
+# OS
+Thumbs.db
+.DS_Store
+Desktop.ini
+
+# Dependencies (如果有的话)
+node_modules/
+
+# Build output
+dist/
+*.zip

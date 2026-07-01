@@ -1,0 +1,283 @@
+/* ============================================================
+ *  popup/popup.css — 弹出面板样式
+ * ============================================================ */
+
+/* ---------- 基础重置 ---------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  width: 320px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, "Noto Sans SC", sans-serif;
+  font-size: 14px;
+  color: #333;
+  background: #fff;
+}
+
+/* ---------- 容器 ---------- */
+
+.popup-container {
+  padding: 16px;
+}
+
+/* ---------- 标题 ---------- */
+
+.popup-header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #eee;
+}
+
+.popup-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+.popup-version {
+  font-size: 12px;
+  color: #999;
+}
+
+/* ---------- 分区 ---------- */
+
+.section {
+  margin-bottom: 16px;
+}
+
+.section-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #555;
+  margin-bottom: 8px;
+}
+
+.section-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ---------- 提示文字 ---------- */
+
+.hint {
+  font-size: 12px;
+  color: #999;
+  margin-top: 6px;
+}
+
+/* ---------- 开关 ---------- */
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.toggle-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+}
+
+.toggle-input {
+  display: none;
+}
+
+.toggle-switch {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  background: #ccc;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.toggle-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform 0.2s;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+
+.toggle-input:checked + .toggle-switch {
+  background: #4CAF50;
+}
+
+.toggle-input:checked + .toggle-switch::after {
+  transform: translateX(20px);
+}
+
+/* ---------- 颜色选择器 ---------- */
+
+.color-picker {
+  display: flex;
+  gap: 10px;
+}
+
+.color-btn {
+  width: 32px;
+  height: 32px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.color-btn:hover {
+  transform: scale(1.15);
+}
+
+.color-btn.active {
+  border-color: #333;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #333;
+}
+
+/* ---------- 按钮 ---------- */
+
+.btn {
+  width: 100%;
+  padding: 9px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s, opacity 0.15s;
+}
+
+.btn-primary {
+  background: #2196F3;
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background: #1976D2;
+}
+
+.btn-secondary {
+  background: #f5f5f5;
+  color: #666;
+  border: 1px solid #e0e0e0;
+}
+
+.btn-secondary:hover {
+  background: #eee;
+}
+
+.btn-export {
+  background: #fff;
+  color: #555;
+  border: 1px solid #ddd;
+}
+
+.btn-export:hover {
+  background: #f9f9f9;
+}
+
+/* ---------- 标记列表 ---------- */
+
+.marker-list {
+  list-style: none;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.marker-empty {
+  font-size: 13px;
+  color: #ccc;
+  text-align: center;
+  padding: 20px 0;
+}
+
+.marker-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.marker-item:hover {
+  background: #f9f9f9;
+}
+
+.marker-item-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.marker-item-type {
+  font-size: 12px;
+  color: #888;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.marker-item-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.marker-item-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.marker-item-note {
+  font-size: 11px;
+  color: #999;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 1px;
+}
+
+.marker-item.has-note .marker-item-swatch {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3px #ffc107;
+}
+
+.marker-item-del {
+  width: 20px;
+  height: 20px;
+  line-height: 18px;
+  text-align: center;
+  font-size: 16px;
+  color: #ccc;
+  border-radius: 50%;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color .12s, background .12s;
+}
+
+.marker-item-del:hover {
+  color: #f44336;
+  background: #ffebee;
+}

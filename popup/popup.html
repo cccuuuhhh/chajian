@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>网页标记</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup-container">
+    <!-- 标题栏 -->
+    <header class="popup-header">
+      <h1 class="popup-title">网页标记</h1>
+      <span class="popup-version">v0.1.0</span>
+    </header>
+
+    <!-- 标记模式开关 -->
+    <section class="section">
+      <div class="toggle-row">
+        <label class="toggle-label" for="toggleMode">标记模式</label>
+        <input type="checkbox" id="toggleMode" class="toggle-input">
+        <label for="toggleMode" class="toggle-switch"></label>
+      </div>
+      <p class="hint">开启后可在页面上选中文字进行标记</p>
+    </section>
+
+    <!-- 涂鸦模式开关 -->
+    <section class="section">
+      <div class="toggle-row">
+        <label class="toggle-label" for="toggleDraw">涂鸦模式</label>
+        <input type="checkbox" id="toggleDraw" class="toggle-input">
+        <label for="toggleDraw" class="toggle-switch"></label>
+      </div>
+      <p class="hint">开启后在页面上自由绘制（需先开启标记模式）</p>
+    </section>
+
+    <!-- 颜色选择 -->
+    <section class="section">
+      <label class="section-label">标记颜色</label>
+      <div class="color-picker" id="colorPicker">
+        <button class="color-btn active" data-color="#FFEB3B" style="background:#FFEB3B" title="明黄"></button>
+        <button class="color-btn" data-color="#4CAF50" style="background:#4CAF50" title="翠绿"></button>
+        <button class="color-btn" data-color="#2196F3" style="background:#2196F3" title="天蓝"></button>
+        <button class="color-btn" data-color="#FF5722" style="background:#FF5722" title="橙红"></button>
+        <button class="color-btn" data-color="#9C27B0" style="background:#9C27B0" title="紫色"></button>
+      </div>
+    </section>
+
+    <!-- 操作按钮 -->
+    <section class="section section-actions">
+      <button id="btnSave" class="btn btn-primary">保存标记</button>
+      <button id="btnExport" class="btn btn-export">📋 导出标记</button>
+      <button id="btnClear" class="btn btn-secondary">清除本页标记</button>
+    </section>
+
+    <!-- 标记列表 -->
+    <section class="section">
+      <label class="section-label">本页标记 (<span id="markerCount">0</span>)</label>
+      <ul class="marker-list" id="markerList">
+        <li class="marker-empty">暂无标记</li>
+      </ul>
+    </section>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
