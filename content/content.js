@@ -1,6 +1,6 @@
 // ============================================================
 //  content/content.js — 完整实现
-//  功能：高亮 / 划线标记 + 批注气泡 + 持久化恢复 + 涂鸦绘制
+//  功能：标记 + 批注气泡 + 持久化恢复 + 涂鸦绘制
 // ============================================================
 
 (function () {
@@ -40,6 +40,8 @@
     initDrawCanvas();
     document.addEventListener('mouseup', onMouseUp);
     document.addEventListener('mousedown', onMouseDown);
+    document.addEventListener('mousemove', onDrawMove);
+    document.addEventListener('mouseleave', onDrawEnd);
     document.addEventListener('click', onGlobalClick, true);
     document.addEventListener('keydown', onKeyDown);
     chrome.runtime.onMessage.addListener(handleMessage);
@@ -75,10 +77,6 @@
         <button data-color="#FF5722" class="wm-color" style="background:#FF5722" title="橙红"></button>
         <button data-color="#9C27B0" class="wm-color" style="background:#9C27B0" title="紫色"></button>
       </div>
-      <div class="wm-type-toggle">
-        <button class="wm-type-btn active" data-type="highlight" title="高亮背景">▣</button>
-        <button class="wm-type-btn" data-type="underline" title="下划线">U̲</button>
-      </div>
       <div class="wm-actions">
         <button class="wm-btn-draw" title="涂鸦模式">✏️</button>
         <button class="wm-btn-clear-draw" title="清除涂鸦" style="display:none">🗑️</button>
@@ -107,18 +105,7 @@
       #${TOOLBAR_ID} .wm-color.active{
         border-color:#333;box-shadow:0 0 0 1px #fff,0 0 0 3px #333;
       }
-      #${TOOLBAR_ID} .wm-type-toggle{display:flex;gap:2px;border-left:1px solid #eee;padding-left:8px;}
-      #${TOOLBAR_ID} .wm-type-btn{
-        width:26px;height:26px;font-size:14px;font-weight:700;
-        background:transparent;color:#999;border:1px solid transparent;
-        border-radius:4px;cursor:pointer;padding:0;outline:none;
-        transition:background .12s,color .12s,border-color .12s;
-      }
-      #${TOOLBAR_ID} .wm-type-btn:hover{background:#f5f5f5;color:#555;}
-      #${TOOLBAR_ID} .wm-type-btn.active{
-        background:#e3f2fd;color:#1976D2;border-color:#90caf9;
-      }
-      #${TOOLBAR_ID} .wm-actions{display:flex;gap:4px;margin-left:4px;}
+      #${TOOLBAR_ID} .wm-actions{display:flex;gap:4px;}
       #${TOOLBAR_ID} .wm-btn-cancel{
         width:26px;height:26px;font-size:18px;line-height:1;
         background:transparent;color:#999;border:none;border-radius:50%;
@@ -207,17 +194,6 @@
         doMark();
       });
     });
-    toolbar.querySelectorAll('.wm-type-btn').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        state.markType = btn.dataset.type;
-        toolbar.querySelectorAll('.wm-type-btn').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        // 切换类型后直接标记（与颜色按钮行为一致）
-        doMark();
-      });
-    });
-
     // 涂鸦按钮事件
     const drawBtn = toolbar.querySelector('.wm-btn-draw');
     if (drawBtn) {
@@ -305,11 +281,7 @@
     state.drawCtx.lineJoin = 'round';
     state.drawCtx.lineWidth = 3;
 
-    canvas.addEventListener('mousedown', onDrawStart);
-    canvas.addEventListener('mousemove', onDrawMove);
-    canvas.addEventListener('mouseup', onDrawEnd);
-    canvas.addEventListener('mouseleave', onDrawEnd);
-
+    // 绘图事件绑定在 document 上，画布保持 pointer-events:none，不拦截滚动
     window.addEventListener('resize', onDrawResize);
   }
 
@@ -321,8 +293,6 @@
     const canvas = state.drawCanvas;
     const drawBtn = state.toolbarEl?.querySelector('.wm-btn-draw');
     const clearDrawBtn = state.toolbarEl?.querySelector('.wm-btn-clear-draw');
-    const typeToggle = state.toolbarEl?.querySelector('.wm-type-toggle');
-
     if (state.drawMode) {
       // 进入涂鸦模式：先刷新画布尺寸（文档可能已变化），再激活
       const newW = document.documentElement.scrollWidth || window.innerWidth;
@@ -338,19 +308,15 @@
         state.drawCtx.putImageData(imageData, 0, 0);
       }
       canvas.style.display = 'block';
-      canvas.style.pointerEvents = 'auto';
       if (drawBtn) { drawBtn.classList.add('active'); drawBtn.textContent = '✏️✓'; }
       if (clearDrawBtn) clearDrawBtn.style.display = '';
-      if (typeToggle) typeToggle.style.display = 'none';
       // 工具栏固定到右上角
       showDrawToolbar();
     } else {
       // 退出涂鸦模式
       canvas.style.display = 'none';
-      canvas.style.pointerEvents = 'none';
       if (drawBtn) { drawBtn.classList.remove('active'); drawBtn.textContent = '✏️'; }
       if (clearDrawBtn) clearDrawBtn.style.display = 'none';
-      if (typeToggle) typeToggle.style.display = '';
       hideToolbar();
       state.isDrawing = false;
     }
@@ -444,7 +410,7 @@
 
   function onMouseUp() {
     // 涂鸦模式下不触发文字标记
-    if (state.drawMode) return;
+    if (state.drawMode) { onDrawEnd(e); return; }
     setTimeout(() => {
       const sel = window.getSelection();
       if (!sel || sel.isCollapsed || !state.isActive) return;
@@ -459,7 +425,8 @@
     // 涂鸦模式下不隐藏工具栏（除非点击的是取消按钮）
     if (state.drawMode) {
       if (state.toolbarEl && state.toolbarEl.contains(e.target)) return;
-      // 点击画布外部不关闭涂鸦工具栏
+      // 涂鸦模式下通过 document 开始绘制（画布不拦截事件，保证页面可滚动）
+      onDrawStart(e);
       return;
     }
     if (state.toolbarEl && state.toolbarEl.style.display === 'flex' && !state.toolbarEl.contains(e.target)) {
@@ -911,11 +878,6 @@
 
       case 'SET_TYPE':
         state.markType = message.payload;
-        if (state.toolbarEl) {
-          state.toolbarEl.querySelectorAll('.wm-type-btn').forEach((b) => {
-            b.classList.toggle('active', b.dataset.type === message.payload);
-          });
-        }
         sendResponse({ success: true });
         break;
 
