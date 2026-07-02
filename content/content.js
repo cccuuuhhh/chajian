@@ -41,6 +41,7 @@
     document.addEventListener('mouseup', onMouseUp);
     document.addEventListener('mousedown', onMouseDown);
     document.addEventListener('click', onGlobalClick, true);
+    document.addEventListener('keydown', onKeyDown);
     chrome.runtime.onMessage.addListener(handleMessage);
 
     await restoreMarkers();
@@ -352,6 +353,16 @@
       if (typeToggle) typeToggle.style.display = '';
       hideToolbar();
       state.isDrawing = false;
+    }
+  }
+
+  /**
+   * 键盘事件：Esc 键快速退出涂鸦模式
+   */
+  function onKeyDown(e) {
+    if (e.key === 'Escape' && state.drawMode) {
+      e.preventDefault();
+      toggleDrawMode();
     }
   }
 
