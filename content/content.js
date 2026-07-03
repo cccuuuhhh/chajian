@@ -408,7 +408,7 @@
 
   // ===================== 选区事件 =====================
 
-  function onMouseUp() {
+  function onMouseUp(e) {
     // 涂鸦模式下不触发文字标记
     if (state.drawMode) { onDrawEnd(e); return; }
     setTimeout(() => {
