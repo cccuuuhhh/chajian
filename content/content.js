@@ -308,6 +308,7 @@
         state.drawCtx.putImageData(imageData, 0, 0);
       }
       canvas.style.display = 'block';
+      document.body.style.userSelect = 'none';
       if (drawBtn) { drawBtn.classList.add('active'); drawBtn.textContent = '✏️✓'; }
       if (clearDrawBtn) clearDrawBtn.style.display = '';
       // 工具栏固定到右上角
@@ -315,6 +316,7 @@
     } else {
       // 退出涂鸦模式
       canvas.style.display = 'none';
+      document.body.style.userSelect = '';
       if (drawBtn) { drawBtn.classList.remove('active'); drawBtn.textContent = '✏️'; }
       if (clearDrawBtn) clearDrawBtn.style.display = 'none';
       hideToolbar();
@@ -363,6 +365,7 @@
 
   function onDrawStart(e) {
     if (!state.drawMode) return;
+    e.preventDefault();
     state.isDrawing = true;
     // 使用 pageX/pageY（文档坐标），因为画布是 position:absolute 覆盖整个文档
     const x = e.pageX;
@@ -374,6 +377,7 @@
 
   function onDrawMove(e) {
     if (!state.isDrawing || !state.drawMode) return;
+    e.preventDefault();
     const x = e.pageX;
     const y = e.pageY;
     state.drawCtx.lineTo(x, y);
@@ -384,6 +388,7 @@
 
   function onDrawEnd(e) {
     if (!state.drawMode) return;
+    e.preventDefault();
     state.isDrawing = false;
     state.drawCtx.beginPath();
   }
@@ -591,6 +596,14 @@
   let currentNoteMarkerId = null;
 
   function onGlobalClick(e) {
+    // 涂鸦模式下，仅允许工具栏按钮的点击通过
+    if (state.drawMode) {
+      if (!(state.toolbarEl && state.toolbarEl.contains(e.target))) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      return;
+    }
     const markerEl = e.target.closest('.' + MARKER_CLASS);
     if (!markerEl) return;
     if (!markerEl.dataset.markerId) return;
