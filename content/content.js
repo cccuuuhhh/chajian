@@ -31,7 +31,7 @@
   // ===================== 初始化 =====================
 
   async function init() {
-    console.log('[网页标记] 注入:', location.href);
+    console.log('[Scrawl] 注入:', location.href);
     await loadConfig();
     state.currentColor = state.config.defaultColor;
     state.markType = state.config.defaultType || 'highlight';
@@ -470,7 +470,7 @@
 
     state.markers = state.markers.filter((m) => !removedIds.has(m.id));
     saveMarkersToStorage();
-    console.log('[网页标记] 解除重叠旧标记:', removedIds.size, '条');
+    console.log('[Scrawl] 解除重叠旧标记:', removedIds.size, '条');
     return true;
   }
 
@@ -520,9 +520,9 @@
       saveMarkersToStorage();
       window.getSelection().removeAllRanges();
       hideToolbar();
-      console.log('[网页标记] 已标记:', text.slice(0, 30));
+      console.log('[Scrawl] 已标记:', text.slice(0, 30));
     } catch (err) {
-      console.error('[网页标记] 标记失败:', err);
+      console.error('[Scrawl] 标记失败:', err);
     } finally {
       state.processing = false;
     }
@@ -701,7 +701,7 @@
       // 同步更新 DOM 上的批注指示器
       const el = document.querySelector('.' + MARKER_CLASS + '[data-marker-id="' + currentNoteMarkerId + '"]');
       if (el) el.dataset.hasNote = note ? 'true' : 'false';
-      console.log('[网页标记] 批注已保存');
+      console.log('[Scrawl] 批注已保存');
     }
     hideNoteBubble();
   }
@@ -731,7 +731,7 @@
     state.markers = state.markers.filter((m) => m.id !== id);
     saveMarkersToStorage();
     currentNoteMarkerId = null;
-    console.log('[网页标记] 已删除标记');
+    console.log('[Scrawl] 已删除标记');
   }
 
   // ===================== 持久化 =====================
@@ -742,7 +742,7 @@
 
   function saveMarkersToStorage() {
     chrome.storage.local.set({ [getStorageKey()]: state.markers }, () => {
-      console.log('[网页标记] 已保存', state.markers.length, '条');
+      console.log('[Scrawl] 已保存', state.markers.length, '条');
     });
   }
 
@@ -751,7 +751,7 @@
       chrome.storage.local.get(getStorageKey(), (data) => {
         const saved = data[getStorageKey()] || [];
         if (saved.length === 0) { resolve(); return; }
-        console.log('[网页标记] 恢复', saved.length, '条');
+        console.log('[Scrawl] 恢复', saved.length, '条');
         state.markers = saved;
         restoreHighlight(saved);
         resolve();
@@ -764,7 +764,7 @@
     const usedRanges = [];
     for (const marker of sorted) {
       const found = findAndHighlightText(marker, usedRanges);
-      if (!found) console.warn('[网页标记] 无法恢复:', marker.text.slice(0, 30));
+      if (!found) console.warn('[Scrawl] 无法恢复:', marker.text.slice(0, 30));
     }
   }
 

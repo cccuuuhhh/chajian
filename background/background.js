@@ -6,7 +6,7 @@
 // ---------- 安装 / 更新 ----------
 
 chrome.runtime.onInstalled.addListener((details) => {
-  console.log('[网页标记] 扩展已安装/更新:', details.reason);
+  console.log('[Scrawl] 扩展已安装/更新:', details.reason);
 
   // 初始化默认配置
   chrome.storage.sync.get('markerConfig', (data) => {
@@ -18,7 +18,7 @@ chrome.runtime.onInstalled.addListener((details) => {
           enableShortcut: true,
         },
       });
-      console.log('[网页标记] 默认配置已写入');
+      console.log('[Scrawl] 默认配置已写入');
     }
   });
 
@@ -38,7 +38,7 @@ function createContextMenu() {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
       id: 'toggleMarkerMode',
-      title: '开启网页标记模式',
+      title: '开启 Scrawl 标记模式',
       contexts: ['page'],
     });
 
@@ -74,7 +74,7 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
           payload: !current,
         });
         // 更新菜单标题
-        const title = !current ? '关闭网页标记模式' : '开启网页标记模式';
+        const title = !current ? '关闭 Scrawl 标记模式' : '开启 Scrawl 标记模式';
         chrome.contextMenus.update('toggleMarkerMode', { title });
       });
       break;
@@ -87,7 +87,7 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
     case 'clearPageMarkers':
       chrome.tabs.sendMessage(tab.id, { type: 'CLEAR_MARKERS' }, (resp) => {
         if (resp?.success) {
-          console.log('[网页标记] 右键清除完成:', tab.url);
+          console.log('[Scrawl] 右键清除完成:', tab.url);
         }
       });
       break;
@@ -122,7 +122,7 @@ chrome.commands?.onCommand?.addListener((command, tab) => {
 // ---------- 消息路由 ----------
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  console.log('[网页标记] 收到:', message.type);
+  console.log('[Scrawl] 收到:', message.type);
 
   switch (message.type) {
     // --- 心跳 ---
@@ -144,8 +144,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     case 'UPDATE_CONTEXT_MENU':
       if (message.isActive !== undefined) {
         const title = message.isActive
-          ? '关闭网页标记模式'
-          : '开启网页标记模式';
+          ? '关闭 Scrawl 标记模式'
+          : '开启 Scrawl 标记模式';
         chrome.contextMenus.update('toggleMarkerMode', { title });
       }
       sendResponse({ success: true });
@@ -190,7 +190,7 @@ async function clearAllTabsMarkers() {
         k.startsWith('markers_')
       );
       chrome.storage.local.remove(keysToRemove, () => {
-        console.log('[网页标记] 已清除所有标记，共', keysToRemove.length, '个页面');
+        console.log('[Scrawl] 已清除所有标记，共', keysToRemove.length, '个页面');
         resolve({ success: true, clearedPages: keysToRemove.length });
       });
     });
@@ -199,4 +199,4 @@ async function clearAllTabsMarkers() {
 
 // ---------- 启动日志 ----------
 
-console.log('[网页标记] Service Worker 已就绪');
+console.log('[Scrawl] Service Worker 已就绪');
