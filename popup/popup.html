@@ -49,13 +49,18 @@
     <!-- 操作按钮 -->
     <section class="section section-actions">
       <button id="btnSave" class="btn btn-primary">保存标记</button>
-      <button id="btnExport" class="btn btn-export">📋 导出标记</button>
+      <button id="btnExportPdf" class="btn btn-pdf">📄 导出 PDF</button>
+      <button id="btnManager" class="btn btn-manager">📊 管理所有标记</button>
+      <button id="btnExport" class="btn btn-export">📋 导出文本</button>
       <button id="btnClear" class="btn btn-secondary">清除本页标记</button>
     </section>
 
     <!-- 标记列表 -->
     <section class="section">
       <label class="section-label">本页标记 (<span id="markerCount">0</span>)</label>
+      <div class="tag-filter" id="tagFilter" style="display:none;">
+        <button class="tag-chip active" data-tag="__all__">全部</button>
+      </div>
       <ul class="marker-list" id="markerList">
         <li class="marker-empty">暂无标记</li>
       </ul>

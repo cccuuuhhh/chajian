@@ -15,6 +15,7 @@ let currentColor = '#FFEB3B';
 let markerMode = false;
 let drawMode = false;
 let markers = [];
+let selectedTag = '__all__';
 
 // ---------- 初始化 ----------
 
@@ -44,8 +45,11 @@ function cacheDom() {
     btnSave:       document.getElementById('btnSave'),
     btnClear:      document.getElementById('btnClear'),
     btnExport:     document.getElementById('btnExport'),
+    btnExportPdf:  document.getElementById('btnExportPdf'),
+    btnManager:    document.getElementById('btnManager'),
     markerList:    document.getElementById('markerList'),
     markerCount:   document.getElementById('markerCount'),
+    tagFilter:     document.getElementById('tagFilter'),
   };
 }
 
@@ -123,6 +127,26 @@ function bindEvents() {
     await refreshMarkerList();
   });
 
+  // 导出 PDF
+  if (els.btnExportPdf) {
+    els.btnExportPdf.addEventListener('click', async () => {
+      els.btnExportPdf.textContent = '⏳ 生成中…';
+      els.btnExportPdf.disabled = true;
+      await sendToActiveTab({ type: 'EXPORT_PDF' });
+      els.btnExportPdf.textContent = '📄 导出 PDF';
+      els.btnExportPdf.disabled = false;
+      window.close(); // 关闭 popup 让用户看到下载
+    });
+  }
+
+  // 管理页面
+  if (els.btnManager) {
+    els.btnManager.addEventListener('click', () => {
+      const url = chrome.runtime.getURL('manager/manager.html');
+      chrome.tabs.create({ url });
+    });
+  }
+
   // 导出标记
   if (els.btnExport) {
     els.btnExport.addEventListener('click', exportMarkers);
@@ -146,37 +170,72 @@ async function refreshMarkerList() {
   const response = await sendToActiveTab({ type: 'LOAD_MARKERS' });
   markers = response?.markers || [];
 
-  els.markerCount.textContent = markers.length;
+  // 收集所有标签
+  const tagSet = new Set();
+  markers.forEach((m) => (m.tags || []).forEach((t) => tagSet.add(t)));
+  const allTags = [...tagSet].sort();
 
-  if (markers.length === 0) {
-    els.markerList.innerHTML = '<li class="marker-empty">暂无标记</li>';
+  // 渲染标签筛选栏
+  if (allTags.length > 0) {
+    els.tagFilter.style.display = 'flex';
+    els.tagFilter.innerHTML =
+      `<button class="tag-chip${selectedTag === '__all__' ? ' active' : ''}" data-tag="__all__">全部</button>` +
+      allTags
+        .map(
+          (t) =>
+            `<button class="tag-chip${selectedTag === t ? ' active' : ''}" data-tag="${escapeHtml(t)}">${escapeHtml(t)}</button>`
+        )
+        .join('');
+    // 绑定点击
+    els.tagFilter.querySelectorAll('.tag-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        selectedTag = chip.dataset.tag;
+        refreshMarkerList();
+      });
+    });
+  } else {
+    els.tagFilter.style.display = 'none';
+  }
+
+  // 按标签筛选
+  let filtered = markers;
+  if (selectedTag !== '__all__') {
+    filtered = markers.filter((m) => (m.tags || []).includes(selectedTag));
+  }
+
+  els.markerCount.textContent = filtered.length + (markers.length !== filtered.length ? ` / ${markers.length}` : '');
+
+  if (filtered.length === 0) {
+    els.markerList.innerHTML = '<li class="marker-empty">' + (markers.length > 0 ? '无匹配标记' : '暂无标记') + '</li>';
     return;
   }
 
   // 最新标记在前
-  const sorted = [...markers].reverse();
+  const sorted = [...filtered].reverse();
 
   els.markerList.innerHTML = sorted
-    .map(
-      (m, i) => {
-        const typeIcon = m.type === 'underline' ? 'U̲' : '▣';
-        const typeTitle = m.type === 'underline' ? '划线' : '高亮';
-        const notePreview = m.note
-          ? `<span class="marker-item-note">${escapeHtml(m.note.slice(0, 30))}</span>`
-          : '';
-        const noteClass = m.note ? ' has-note' : '';
-        return `
+    .map((m) => {
+      const typeIcon = m.type === 'underline' ? 'U̲' : '▣';
+      const typeTitle = m.type === 'underline' ? '划线' : '高亮';
+      const notePreview = m.note
+        ? `<span class="marker-item-note">${escapeHtml(m.note.slice(0, 30))}</span>`
+        : '';
+      const noteClass = m.note ? ' has-note' : '';
+      const tagsHtml = (m.tags || []).length
+        ? `<span class="marker-item-tags">${m.tags.map((t) => `<span class="marker-tag">${escapeHtml(t)}</span>`).join('')}</span>`
+        : '';
+      return `
       <li class="marker-item${noteClass}" data-id="${m.id}" title="点击定位到标记位置">
         <span class="marker-item-type" title="${typeTitle}">${typeIcon}</span>
         <span class="marker-item-swatch" style="background:${m.color}"></span>
         <span class="marker-item-body">
           <span class="marker-item-text">${escapeHtml(m.text.slice(0, 50))}</span>
+          ${tagsHtml}
           ${notePreview}
         </span>
         <span class="marker-item-del" data-id="${m.id}" title="删除此标记">×</span>
       </li>`;
-      }
-    )
+    })
     .join('');
 
   // 为删除按钮绑定事件

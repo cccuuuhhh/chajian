@@ -506,6 +506,7 @@
         color: state.currentColor,
         opacity: state.config.defaultOpacity,
         note: '',
+        tags: [],
         url: location.href,
         timestamp: Date.now(),
       };
@@ -635,6 +636,7 @@
         <span style="font-size:11px;color:#bbb;">${escapeHtml(marker.text.slice(0, 20))}</span>
       </div>
       <textarea id="wm-note-textarea" placeholder="添加批注…">${escapeHtml(marker.note || '')}</textarea>
+      <input type="text" id="wm-tags-input" placeholder="标签，用逗号分隔…" value="${escapeHtml((marker.tags || []).join(', '))}" style="width:100%;padding:5px 8px;border:1px solid #e0e0e0;border-radius:4px;font-size:12px;outline:none;">
       <div class="wm-note-actions">
         <button class="wm-note-delete" id="wm-note-delete">删除标记</button>
         <button class="wm-note-cancel" id="wm-note-cancel">取消</button>
@@ -646,7 +648,7 @@
 
     // 定位：默认在标记下方居中，自适应四边边缘
     const vw = window.innerWidth, vh = window.innerHeight;
-    const bw = 260, bh = 170; // 气泡大致宽高（用于边缘检测）
+    const bw = 280, bh = 210; // 气泡大致宽高（用于边缘检测）
     const edgePad = 8, gap = 6;
 
     let top = rect.bottom + scrollY + gap;
@@ -691,17 +693,21 @@
 
   function saveNote() {
     const textarea = document.getElementById('wm-note-textarea');
+    const tagsInput = document.getElementById('wm-tags-input');
     if (!textarea) return;
     const note = textarea.value.trim();
+    const tags = tagsInput
+      ? tagsInput.value.split(',').map((t) => t.trim()).filter(Boolean)
+      : [];
 
     const marker = state.markers.find((m) => m.id === currentNoteMarkerId);
     if (marker) {
       marker.note = note;
+      marker.tags = tags;
       saveMarkersToStorage();
-      // 同步更新 DOM 上的批注指示器
       const el = document.querySelector('.' + MARKER_CLASS + '[data-marker-id="' + currentNoteMarkerId + '"]');
       if (el) el.dataset.hasNote = note ? 'true' : 'false';
-      console.log('[Scrawl] 批注已保存');
+      console.log('[网页标记] 批注+标签已保存');
     }
     hideNoteBubble();
   }
@@ -810,6 +816,151 @@
     document.body.normalize();
   }
 
+  // ===================== PDF 导出引擎 =====================
+
+  let libsLoaded = false;
+
+  /**
+   * 动态加载 html2canvas + jspdf
+   */
+  function ensureLibs() {
+    return new Promise((resolve, reject) => {
+      if (libsLoaded && window.html2canvas && window.jspdf) {
+        resolve();
+        return;
+      }
+      let loaded = 0;
+      function onLoad() { loaded++; if (loaded === 2) { libsLoaded = true; resolve(); } }
+      function onErr(e) { reject(e); }
+
+      if (!window.html2canvas) {
+        const s1 = document.createElement('script');
+        s1.src = chrome.runtime.getURL('lib/html2canvas.min.js');
+        s1.onload = onLoad;
+        s1.onerror = onErr;
+        document.head.appendChild(s1);
+      } else { onLoad(); }
+
+      if (!window.jspdf) {
+        const s2 = document.createElement('script');
+        s2.src = chrome.runtime.getURL('lib/jspdf.umd.min.js');
+        s2.onload = onLoad;
+        s2.onerror = onErr;
+        document.head.appendChild(s2);
+      } else { onLoad(); }
+    });
+  }
+
+  /**
+   * 导出 PDF：html2canvas 截图 → jspdf 生成 → 下载
+   */
+  async function exportToPdf() {
+    // 隐藏 UI 元素
+    const toolbar = document.getElementById(TOOLBAR_ID);
+    const noteBubble = document.getElementById(NOTE_ID);
+    const origToolbarDisplay = toolbar ? toolbar.style.display : '';
+    const origNoteDisplay = noteBubble ? noteBubble.style.display : '';
+    if (toolbar) toolbar.style.display = 'none';
+    if (noteBubble) noteBubble.style.display = 'none';
+
+    // 给有批注的 span 添加脚注提示
+    const noteSpans = document.querySelectorAll('.' + MARKER_CLASS + '[data-has-note="true"]');
+    const tempNotes = [];
+    noteSpans.forEach((span) => {
+      const markerId = span.dataset.markerId;
+      const marker = state.markers.find((m) => m.id === markerId);
+      if (marker && marker.note) {
+        const sup = document.createElement('sup');
+        sup.className = 'wm-pdf-note-ref';
+        sup.textContent = '📝';
+        sup.style.cssText = 'font-size:10px;margin-left:2px;';
+        span.appendChild(sup);
+        tempNotes.push({ sup, span, note: marker.note, color: marker.color, type: marker.type, text: marker.text });
+      }
+    });
+
+    try {
+      await ensureLibs();
+
+      const { jsPDF } = window.jspdf;
+      const body = document.body;
+      const totalH = Math.max(
+        body.scrollHeight, body.offsetHeight,
+        document.documentElement.scrollHeight, document.documentElement.offsetHeight
+      );
+      const vpW = window.innerWidth;
+      const vpH = window.innerHeight;
+
+      // A4 比例：210×297 mm
+      const pdf = new jsPDF({ orientation: vpW > vpH ? 'landscape' : 'portrait', unit: 'px', format: [vpW, vpH] });
+      const pdfW = pdf.internal.pageSize.getWidth();
+      const pdfH = pdf.internal.pageSize.getHeight();
+      const pages = Math.ceil(totalH / vpH);
+
+      for (let page = 0; page < pages; page++) {
+        if (page > 0) pdf.addPage();
+
+        const scrollY = page * vpH;
+        const canvas = await window.html2canvas(body, {
+          x: 0,
+          y: scrollY,
+          width: vpW,
+          height: Math.min(vpH, totalH - scrollY),
+          windowWidth: vpW,
+          windowHeight: vpH,
+          scrollX: 0,
+          scrollY: -scrollY,
+          scale: 2,
+          useCORS: true,
+          logging: false,
+        });
+
+        const imgData = canvas.toDataURL('image/jpeg', 0.92);
+        pdf.addImage(imgData, 'JPEG', 0, 0, pdfW, pdfH, undefined, 'FAST');
+      }
+
+      // 追加批注汇总页
+      if (tempNotes.length > 0) {
+        pdf.addPage();
+        pdf.setFontSize(14);
+        pdf.setTextColor('#333');
+        pdf.text('批注汇总', 20, 20);
+        pdf.setFontSize(10);
+        let y = 32;
+        const maxW = pdfW - 40;
+        tempNotes.forEach((item, i) => {
+          const typeLabel = item.type === 'underline' ? '[划线]' : '[高亮]';
+          const line = `${i + 1}. ${typeLabel} "${item.text.slice(0, 60)}"`;
+          pdf.setTextColor(item.color);
+          pdf.text(line, 20, y);
+          if (item.note) {
+            pdf.setTextColor('#555');
+            const noteLines = pdf.splitTextToSize(`   批注: ${item.note}`, maxW);
+            noteLines.forEach((nl) => { y += 5; pdf.text(nl, 24, y); });
+          }
+          y += 8;
+          if (y > pdfH - 20) { pdf.addPage(); y = 20; }
+        });
+      }
+
+      // 生成文件名
+      const title = document.title.replace(/[\\/:*?"<>|]/g, '_').slice(0, 40) || '网页标记';
+      const date = new Date().toISOString().slice(0, 10);
+      pdf.save(`${title}_${date}.pdf`);
+
+      console.log('[网页标记] PDF 导出完成,', pages, '页');
+    } catch (err) {
+      console.error('[网页标记] PDF 导出失败:', err);
+      alert('导出失败: ' + err.message);
+    } finally {
+      // 恢复 UI
+      if (toolbar) toolbar.style.display = origToolbarDisplay;
+      if (noteBubble) noteBubble.style.display = origNoteDisplay;
+      // 移除临时脚注
+      tempNotes.forEach(({ sup }) => { if (sup.parentNode) sup.parentNode.removeChild(sup); });
+    }
+  }
+
   // ===================== 消息处理 =====================
 
   function handleMessage(message, sender, sendResponse) {
@@ -903,6 +1054,10 @@
           drawMode: state.drawMode,
         });
         break;
+
+      case 'EXPORT_PDF':
+        exportToPdf().then(() => sendResponse({ success: true }));
+        return true;  // 异步响应
 
       default:
         sendResponse(null);

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>网页标记 · 管理面板</title>
+  <link rel="stylesheet" href="manager.css">
+</head>
+<body>
+  <div class="app">
+    <!-- 顶部栏 -->
+    <header class="topbar">
+      <h1 class="logo">📝 网页标记管理</h1>
+      <div class="stats" id="stats">
+        <span class="stat"><strong id="statPages">0</strong> 个页面</span>
+        <span class="stat"><strong id="statTotal">0</strong> 条标记</span>
+        <span class="stat"><strong id="statNotes">0</strong> 条批注</span>
+      </div>
+      <div class="topbar-actions">
+        <input type="text" id="searchInput" class="search-input" placeholder="搜索 URL 或标记文本…">
+        <button id="btnExportAll" class="btn btn-sm">📋 导出全部</button>
+        <button id="btnClearAll" class="btn btn-sm btn-danger">🗑 清除全部</button>
+      </div>
+    </header>
+
+    <!-- 主体两栏 -->
+    <div class="main">
+      <!-- 左侧网址列表 -->
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">标记页面</div>
+        <div class="tag-panel" id="tagPanel" style="display:none;">
+          <div class="tag-panel-title">标签筛选</div>
+          <div class="tag-panel-chips" id="tagChips"></div>
+        </div>
+        <ul class="site-list" id="siteList">
+          <li class="site-empty">暂无标记页面</li>
+        </ul>
+      </aside>
+
+      <!-- 右侧详情 -->
+      <section class="detail" id="detail">
+        <div class="detail-placeholder">
+          <span class="detail-icon">👈</span>
+          <p>从左侧选择一个页面查看标记详情</p>
+        </div>
+        <div class="detail-content" id="detailContent" style="display:none;">
+          <div class="detail-header" id="detailHeader"></div>
+          <ul class="marker-detail-list" id="detailList"></ul>
+        </div>
+      </section>
+    </div>
+
+    <!-- 确认对话框 -->
+    <div class="modal-overlay" id="modalOverlay" style="display:none;">
+      <div class="modal">
+        <p id="modalMsg"></p>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" id="modalCancel">取消</button>
+          <button class="btn btn-danger" id="modalConfirm">确认</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="manager.js"></script>
+</body>
+</html>
